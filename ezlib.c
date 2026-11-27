@@ -1,5 +1,5 @@
 #include "ezlib.h"
-#include <stddef.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -58,16 +58,46 @@ Bstring Bstring_trim(Bstring s, char b){
     return s;
 }
 
-int main(void){
-    char *Cstring = " nice to make this happen ";
+int arena_init(Arena *arena, size_t capacity){
+    if (arena == NULL | capacity == 0) return 0;
+    
+    unsigned char *tmp = malloc(capacity);
+    if (!tmp){
+        arena->capacity = 0;
+        arena->used = 0;
+        return 0;
+    }
 
-    Bstring slice = C_to_Bstring(Cstring);
+    arena->memory = tmp;
+    free(tmp);
 
-    Bstring t_slice = Bstring_trim(slice, ' ');
-    print_Bstring(t_slice);
-    putchar('\n');
+    arena->capacity = capacity;
+    arena->used = 0;
+    
+    return 1;
+}
 
-    Bstring b = Bstring_take(t_slice, 4);
-    print_Bstring(b);
-    putchar('\n');
+void *arena_alloc(Arena *arena, size_t size){
+    if (!arena) return NULL;
+    if (size > arena->capacity - arena->used) return NULL;
+
+    void *result = arena->memory + arena->used;
+    arena->used += size;
+    return result;
+}
+
+int arena_reset(Arena *arena){
+    if (!arena) return 0;
+    arena->used = 0;
+    return 1;
+}
+
+int arena_destroy(Arena *arena){
+    if (!arena) return 0;
+    free(arena->memory);
+    arena->memory = NULL;
+    arena->capacity = 0;
+    arena->used = 0;
+
+    return 1;
 }
