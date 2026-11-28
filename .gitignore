@@ -1,2 +1,5 @@
 a
 test.c
+ezlib.o
+libezlib.a
+test
