@@ -59,18 +59,17 @@ Bstring Bstring_trim(Bstring s, char b){
 }
 
 int arena_init(Arena *arena, size_t capacity){
-    if (arena == NULL | capacity == 0) return 0;
+    if (arena == NULL || capacity == 0) return 0;
     
     unsigned char *tmp = malloc(capacity);
     if (!tmp){
+        arena->memory = NULL;
         arena->capacity = 0;
         arena->used = 0;
         return 0;
     }
 
     arena->memory = tmp;
-    free(tmp);
-
     arena->capacity = capacity;
     arena->used = 0;
     
@@ -79,8 +78,14 @@ int arena_init(Arena *arena, size_t capacity){
 
 void *arena_alloc(Arena *arena, size_t size){
     if (!arena) return NULL;
-    if (size > arena->capacity - arena->used) return NULL;
+    if (size == 0) return arena->memory;
 
+    size_t align = _Alignof(max_align_t);
+    size_t pad = (align - (arena->used % align)) % align;
+    size_t avail = arena->capacity - arena->used;
+    if (pad > avail || size > avail - pad) return NULL;
+
+    arena->used += pad;
     void *result = arena->memory + arena->used;
     arena->used += size;
     return result;
