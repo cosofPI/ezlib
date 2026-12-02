@@ -1,7 +1,4 @@
 #include "ezlib.h"
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
 
 void print_Bstring(Bstring s){
     for (size_t i = 0; i < s.len; i++){
@@ -14,6 +11,14 @@ Bstring C_to_Bstring(char *s){
         .data = s,
         .len = strlen(s)
     };
+}
+
+char *B_to_Cstring(Bstring s){
+    char *out = malloc(s.len);
+    if(!out) return NULL;
+    if(s.len > 0) memcpy(out, s.data, s.len);
+    out[s.len] = '\0';
+    return out;
 }
 
 int Bstring_cmp(Bstring a, Bstring b){
@@ -56,6 +61,22 @@ Bstring Bstring_trim(Bstring s, char b){
         s = Bstring_take(s, s.len - 1);
     }
     return s;
+}
+
+ Bstring Bstring_insert(Bstring b, size_t i, const char *s){
+     if (i > b.len) i = b.len;
+     size_t slen = strlen(s);
+     if (slen >= SIZE_MAX - b.len) return (Bstring){.data = NULL, .len = 0};
+
+     char *buf = malloc(b.len + slen + 1);
+     if (!buf) return (Bstring){.data = NULL, .len = 0};
+
+    if (i > 0) memcpy(buf, b.data, i);
+    memcpy(buf + i, s, slen);
+    if (b.len > i) memcpy(buf + i + slen, b.data + i, b.len - i);
+    buf[b.len + slen] = '\0';
+
+    return (Bstring){ .data = buf, .len = b.len + slen };
 }
 
 int arena_init(Arena *arena, size_t capacity){
